@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CagnotteCraft — Opération Sauvetage : Rachetons une Étoile PvP à Txrdos</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Animations légères et sobres pour les badges et apparitions */
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.78; transform: scale(0.985); }
+    }
+    .animate-pulse-soft {
+      animation: pulseSoft 2.2s ease-in-out infinite;
+    }
+
+    @keyframes slideDownFade {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-new-donor {
+      animation: slideDownFade 0.4s ease-out forwards;
+    }
+
+    /* Effet de grain subtil sur la bannière dramatique noir & blanc */
+    .drama-vignette {
+      background:
+        radial-gradient(circle at 50% 42%, rgba(30, 41, 59, 0.25) 0%, rgba(9, 13, 22, 0.92) 82%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 2px,
+          transparent 2px,
+          transparent 6px
+        ),
+        linear-gradient(135deg, #18181b 0%, #09090b 55%, #1f2937 100%);
+    }
+
+    /* Grille de blocs subtile façon Minecraft en arrière-plan de la bannière */
+    .mc-grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* Tampon dramatique légèrement incliné */
+    .stamp-rotate {
+      transform: rotate(-11deg);
+    }
+
+    /* Canvas confettis plein écran non bloquant */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-900 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Canvas dédié à la pluie de confettis et d'étoiles lors d'un don -->
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <!-- ========================================================================
+       BARRE DE NAVIGATION (STYLE PLATEFORME DE CROWDFUNDING SÉRIEUSE)
+       ======================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/90 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Faux Logo CagnotteCraft -->
+      <a href="#" class="flex items-center gap-2.5 group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center shadow-sm group-hover:bg-emerald-700 transition">
+          <!-- Icône cœur-cube pixelisé -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M5 4h5v2h4V4h5v2h2v6h-2v3h-2v2h-2v2h-2v2h-2v-2H9v-2H7v-2H5v-3H3V6h2V4z"/>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <span class="text-lg font-extrabold tracking-tight text-slate-900">Cagnotte<span class="text-emerald-600">Craft</span></span>
+          <span class="hidden sm:block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Solidarité Minecraft France</span>
+        </div>
+      </a>
+
+      <!-- Liens de navigation parodiques -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <button type="button" onclick="openInfoModal('how')" class="hover:text-emerald-700 transition py-2">
+          Comment ça marche
+        </button>
+        <button type="button" onclick="openInfoModal('causes')" class="hover:text-emerald-700 transition py-2 flex items-center gap-1.5">
+          <span>Découvrir d'autres joueurs en détresse</span>
+          <span class="px-1.5 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-full">3</span>
+        </button>
+      </nav>
+
+      <!-- Bouton CTA Navbar -->
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openInfoModal('causes')" class="md:hidden px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+          Autres cas
+        </button>
+        <button type="button" onclick="openDonateModal()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span>Faire un don</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       FIL D'ARIANE & BANDEAU DE RÉASSURANCE PARODIQUE
+       ======================================================================== -->
+  <div class="bg-emerald-50/70 border-b border-emerald-100">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
+      <div class="flex items-center gap-2 font-medium">
+        <span class="inline-flex w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>Cagnotte certifiée par l'Observatoire International du Skill Issue (OISI)</span>
+      </div>
+      <span class="text-emerald-700/80 font-medium">100 % fictif • 0 € réellement débité</span>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       CONTENU PRINCIPAL : DISPOSITION 2 COLONNES SUR DESKTOP
+       ======================================================================== -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+
+    <!-- 1. EN-TÊTE DE LA CAGNOTTE -->
+    <div class="mb-6 sm:mb-8">
+      <div class="flex flex-wrap items-center gap-2.5 mb-3">
+        <span class="animate-pulse-soft inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold tracking-wide bg-red-100 text-red-700 border border-red-200 shadow-xs">
+          🚨 URGENCE WARZONE — SITUATION CRITIQUE
+        </span>
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+          Urgence Humanitaire PvP
+        </span>
+      </div>
+
+      <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-slate-900 leading-tight">
+        Opération Sauvetage : Rachetons une Étoile PvP à Txrdos
+      </h1>
+
+      <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-slate-600">
+        <div class="flex items-center gap-2">
+          <!-- Mini tête Minecraft SVG de l'organisateur -->
+          <span class="inline-flex w-6 h-6 rounded-md overflow-hidden border border-slate-300 shadow-xs" id="organizerMiniAvatar"></span>
+          <span>Organisée par <strong class="text-slate-900">ses coéquipiers désespérés</strong></span>
+        </div>
+        <span class="text-slate-300 hidden sm:inline">•</span>
+        <span class="inline-flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Catégorie : <strong class="text-slate-800 font-semibold">Urgence Skill Issue &amp; Reconstruction</strong>
+        </span>
+      </div>
+    </div>
+
+    <!-- GRILLE 2 COLONNES -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- ====================================================================
+           COLONNE DE GAUCHE (8/12) : VISUEL, HISTOIRE, PALIERS, MESSAGES
+           ==================================================================== -->
+      <div class="lg:col-span-8 space-y-8">
+
+        <!-- 2. VISUEL PRINCIPAL (BANNIÈRE DRAMATIQUE MINECRAFT NOIR & BLANC EN SVG/CSS) -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="relative drama-vignette mc-grid-bg px-5 py-8 sm:px-8 sm:py-10 text-white overflow-hidden select-none">
+            <!-- Pluie diagonale dramatique subtile en SVG -->
+            <svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <pattern id="sadRain" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(14)">
+                  <line x1="12" y1="0" x2="12" y2="16" stroke="#e2e8f0" stroke-width="1.2" stroke-linecap="round" />
+                  <line x1="34" y1="20" x2="34" y2="34" stroke="#94a3b8" stroke-width="1" stroke-linecap="round" />
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#sadRain)" />
+            </svg>
+
+            <!-- Barre supérieure du visuel -->
+            <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-6">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-black/65 border border-white/15 backdrop-blur-sm">
+                <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                <span class="text-xs font-bold tracking-wider uppercase text-slate-200">Archive Warzone — Caméra de sécurité #04</span>
+              </div>
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-red-600/90 border border-red-400/50 shadow-md">
+                <span class="text-xs sm:text-sm font-black tracking-wide text-white">0 ★ RESTANTE</span>
+              </div>
+            </div>
+
+            <!-- Centre : Illustration SVG Pixel-Art Étoile PvP brisée + Portrait triste de Txrdos -->
+            <div class="relative z-10 flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-10 py-2">
+              <!-- Étoile PvP fissurée / brisée en SVG pixel-art monochrome -->
+              <div class="relative flex-shrink-0">
+                <svg class="w-40 h-40 sm:w-44 sm:h-44 drop-shadow-[0_10px_25px_rgba(0,0,0,0.85)]" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Étoile PvP brisée de Txrdos">
+                  <!-- Halo froid monochrome -->
+                  <circle cx="60" cy="60" r="50" fill="url(#starHalo)" />
+                  <defs>
+                    <radialGradient id="starHalo" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stop-color="#e2e8f0" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
+                    </radialGradient>
+                  </defs>
+
+                  <!-- Moitié gauche de l'étoile pixel-art (légèrement décalée) -->
+                  <g transform="translate(-3, 2) rotate(-5 60 60)">
+                    <path d="M56 14H60V38H44V42H20V50H28V58H36V66H32V78H28V96H40V88H48V82H55L53 66L58 54L52 40L56 14Z" fill="#cbd5e1" stroke="#0f172a" stroke-width="3" stroke-linejoin="miter"/>
+                    <rect x="44" y="42" width="8" height="8" fill="#f8fafc" opacity="0.65"/>
+                    <rect x="34" y="54" width="6" height="6" fill="#94a3b8"/>
+                    <rect x="34" y="78" width="8" height="8" fill="#64748b"/>
+                  </g>
+
+                  <!-- Moitié droite de l'étoile pixel-art (cassée et penchée) -->
+                  <g transform="translate(4, -1) rotate(7 60 60)">
+                    <path d="M62 14H66V38H80V42H102V50H94V58H86V66H90V78H94V96H82V88H74V82H63L66 67L60 55L66 41L62 14Z" fill="#94a3b8" stroke="#0f172a" stroke-width="3" stroke-linejoin="miter"/>
+                    <rect x="74" y="46" width="10" height="6" fill="#cbd5e1" opacity="0.5"/>
+                    <rect x="78" y="72" width="8" height="10" fill="#475569"/>
+                  </g>
+
+                  <!-- Éclats pixelisés qui se détachent -->
+                  <rect x="57" y="48" width="5" height="5" fill="#f1f5f9" transform="rotate(18 59 50)"/>
+                  <rect x="53" y="72" width="4" height="4" fill="#94a3b8" transform="rotate(-22 55 74)"/>
+                  <rect x="65" y="96" width="5" height="5" fill="#64748b"/>
+                  <rect x="48" y="102" width="4" height="4" fill="#475569"/>
+
+                  <!-- Fissure lumineuse rouge pâle au centre -->
+                  <path d="M60 18 L55 38 L63 53 L56 68 L62 86" stroke="#ef4444" stroke-width="2.5" stroke-linecap="square" stroke-dasharray="4 3"/>
+                </svg>
+              </div>
+
+              <!-- Bloc texte dramatique central -->
+              <div class="text-center sm:text-left max-w-sm">
+                <p class="text-[11px] uppercase tracking-[0.2em] text-slate-400 font-bold mb-1">
+                  In Memoriam • Étoile PvP #1
+                </p>
+                <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                  Txrdos <span class="text-slate-400 font-semibold text-lg">(0 ★)</span>
+                </h2>
+                <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+                  « Parti trop tôt hors de la Safezone, armé de sa seule confiance et d'une visée discutable. »
+                </p>
+
+                <!-- Compteur dramatique -->
+                <div class="mt-4 inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm">
+                  <svg class="w-4 h-4 text-amber-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span class="text-xs sm:text-sm font-semibold text-slate-100">
+                    Dernier fight gagné : <strong class="text-amber-300" id="daysCounterText">Il y a 47 jours</strong>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tampon "CERTIFIÉ SANS SKILL" -->
+            <div class="relative z-10 mt-6 sm:mt-0 sm:absolute sm:bottom-5 sm:right-6 flex justify-center">
+              <div class="stamp-rotate inline-block px-3.5 py-1.5 border-[3px] border-red-500/90 rounded-lg bg-red-950/60 backdrop-blur-[2px] shadow-lg">
+                <span class="block text-xs sm:text-sm font-black tracking-[0.16em] text-red-400 uppercase leading-none">
+                  CERTIFIÉ SANS SKILL
+                </span>
+                <span class="block text-[9px] text-center font-bold tracking-widest text-red-300/80 uppercase mt-0.5">
+                  Validation huissier Spawn
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Légende sobre sous l'image -->
+          <div class="px-5 py-3 bg-slate-50 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>Reconstitution fidèle de l'Étoile PvP de Txrdos après 11,4 secondes en Warzone.</span>
+            <span class="font-medium text-slate-600">📍 Localisation : Bordure de Safezone (X: 12, Z: -48)</span>
+          </div>
+        </section>
+
+        <!-- 3. L'HISTOIRE TRAGIQUE ("POURQUOI CETTE CAGNOTTE ?") -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+          <div class="flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <h2 class="text-xl font-extrabold text-slate-900">Pourquoi cette cagnotte ?</h2>
+            <span class="text-xs font-semibold text-slate-400">Publié il y a 2 heures</span>
+          </div>
+
+          <div class="space-y-4 text-slate-700 leading-relaxed text-[15px]">
+            <p>
+              C'est le cœur lourd — et l'inventaire vide — que nous faisons aujourd'hui appel à votre générosité. Ce mardi soir, contre l'avis formel de l'ensemble de sa faction, <strong class="text-slate-900">Txrdos</strong> a pris la décision téméraire de franchir la ligne rouge de la Safezone, persuadé qu'il était <em>« enfin chaud pour un vrai 1v1 »</em>.
+            </p>
+            <p>
+              Ce qui s'est déroulé ensuite restera gravé dans les mémoires comme l'une des plus grandes catastrophes humanitaires jamais observées en Warzone. En l'espace de quelques battements de cœur, notre camarade a réussi l'exploit de <strong class="text-slate-900">rater trois enderpearls consécutives</strong> dans le même arbre, de <strong class="text-slate-900">lancer ses propres potions de soin Instant Health II directement sur son adversaire</strong> (qui l'a chaleureusement remercié), avant d'encaisser un combo venu d'une autre galaxie sans jamais toucher le sol.
+            </p>
+            <p>
+              Sous les yeux impuissants et consternés de toute sa faction restée prudemment derrière la barrière du Spawn, Txrdos a vu son unique <strong class="text-slate-900">Étoile PvP</strong> partir en fumée. Depuis ce drame, il erre silencieusement près du PNJ des quêtes en accusant tour à tour sa box Internet, son tapis de souris et l'alignement des planètes.
+            </p>
+            <p class="text-slate-600 italic border-l-4 border-emerald-500 pl-4 py-1 bg-slate-50 rounded-r-lg">
+              « Chaque euro fictif compte. Avec votre aide, nous pouvons lui offrir une seconde chance — ou au moins un bon clavier et deux gardes du corps. » — Les coéquipiers de Txrdos.
+            </p>
+          </div>
+
+          <!-- Encadré : Rapport d'expertise du dernier fight -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <span>📋 Rapport d'expertise du dernier fight</span>
+              </h3>
+              <span class="px-2.5 py-0.5 text-[11px] font-bold bg-red-100 text-red-700 rounded-full">
+                Dossier #TX-404
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="bg-white rounded-xl border border-slate-200/80 p-3.5">
+                <span class="block text-xs font-semibold uppercase tracking-wide text-slate-400">CPS moyens</span>
+                <span class="mt-1 block text-lg font-extrabold text-slate-900">3.4 CPS</span>
+                <span class="text-xs text-slate-500">(en comptant les clics paniqués)</span>
+              </div>
+
+              <div class="bg-white rounded-xl border border-slate-200/80 p-3.5">
+                <span class="block text-xs font-semibold uppercase tracking-wide text-slate-400">Potions lancées dans le mur</span>
+                <span class="mt-1 block text-lg font-extrabold text-red-600">14 / 16</span>
+                <span class="text-xs text-slate-500">Les 2 autres ont soigné l'ennemi</span>
+              </div>
+
+              <div class="bg-white rounded-xl border border-slate-200/80 p-3.5">
+                <span class="block text-xs font-semibold uppercase tracking-wide text-slate-400">Temps de survie en Warzone</span>
+                <span class="mt-1 block text-lg font-extrabold text-amber-600">11,4 secondes</span>
+                <span class="text-xs text-slate-500">Nouveau record personnel (-2,1 s)</span>
+              </div>
+
+              <div class="bg-white rounded-xl border border-slate-200/80 p-3.5">
+                <span class="block text-xs font-semibold uppercase tracking-wide text-slate-400">Excuse officielle enregistrée</span>
+                <span class="mt-1 block text-sm font-bold text-slate-800 leading-snug">
+                  « J'avais 300 de ping + mon clavier a débranché »
+                </span>
+                <span class="text-xs text-slate-500">Ping mesuré par le serveur : 19 ms</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. PALIERS DE FINANCEMENT (DYNAMIQUES) -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Paliers de reconstruction PvP</h2>
+              <p class="text-sm text-slate-500 mt-0.5">Chaque palier se débloque automatiquement au fil de la générosité de la communauté.</p>
+            </div>
+            <span id="milestonesUnlockedBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+              0 / 4 paliers débloqués
+            </span>
+          </div>
+
+          <div id="milestonesContainer" class="space-y-4">
+            <!-- Généré dynamiquement en JS -->
+          </div>
+        </section>
+
+        <!-- 5. SECTION MESSAGES DE SOUTIEN (ET DE MOQUERIE) -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8" id="messagesSection">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <span>Messages de soutien</span>
+                <span class="text-sm font-semibold text-slate-400">(et de moquerie)</span>
+              </h2>
+              <p class="text-sm text-slate-500 mt-0.5"><span id="messagesCountLabel">6</span> participations affichées</p>
+            </div>
+
+            <!-- Filtres de tri des messages -->
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-semibold" role="tablist" aria-label="Trier les messages">
+              <button type="button" data-sort="recent" onclick="setSortMode('recent')" class="sort-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition">
+                Récents
+              </button>
+              <button type="button" data-sort="top" onclick="setSortMode('top')" class="sort-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                Plus généreux
+              </button>
+              <button type="button" data-sort="likes" onclick="setSortMode('likes')" class="sort-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                Compassion ❤️
+              </button>
+            </div>
+          </div>
+
+          <!-- Liste des dons -->
+          <div id="donationsList" class="space-y-4">
+            <!-- Généré dynamiquement en JS -->
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ====================================================================
+           COLONNE DE DROITE (4/12) : BOÎTE DE DON STICKY
+           ==================================================================== -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-md p-6">
+          <!-- Montant récolté -->
+          <div class="flex items-baseline justify-between gap-2">
+            <div>
+              <span id="totalAmountDisplay" class="text-3xl font-black tracking-tight text-slate-900">42,50 €</span>
+              <span class="text-sm font-medium text-slate-500 ml-1">récoltés</span>
+            </div>
+            <span id="percentDisplay" class="text-sm font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+              8,5 %
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-500 mt-1">
+            sur un objectif de <strong class="text-slate-700">500,00 €</strong> (objectif vital)
+          </p>
+
+          <!-- Barre de progression fluide -->
+          <div class="mt-4 w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
+            <div id="mainProgressBar" class="h-full bg-emerald-600 rounded-full transition-all duration-700 ease-out" style="width: 8.5%"></div>
+          </div>
+
+          <!-- Statistiques donateurs & spectateurs -->
+          <div class="mt-4 pt-4 border-t border-slate-100 space-y-2.5">
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-slate-600 flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Donateurs compatissants
+              </span>
+              <strong id="donorCountDisplay" class="text-slate-900 font-bold">6 donateurs</strong>
+            </div>
+
+            <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200/80 text-xs font-medium text-amber-900">
+              <span class="relative flex h-2.5 w-2.5 flex-shrink-0">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+              </span>
+              <span><strong id="laughingCount">38</strong> personnes sont en train de rigoler sur cette page</span>
+            </div>
+          </div>
+
+          <!-- Boutons principaux -->
+          <div class="mt-5 space-y-2.5">
+            <button type="button" onclick="openDonateModal()" class="w-full py-3.5 px-5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-base rounded-xl shadow-sm hover:shadow transition flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span>Faire un don (100% fictif)</span>
+            </button>
+
+            <button type="button" onclick="shareShame()" class="w-full py-3 px-4 bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-800 font-semibold text-sm rounded-xl border border-slate-300 transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              <span>Partager la honte</span>
+            </button>
+          </div>
+
+          <!-- Badges de confiance parodiques -->
+          <div class="mt-5 pt-4 border-t border-slate-100 space-y-2 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-600 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+              <span>Garantie CagnotteCraft : 0 € prélevé, 100 % chambrage</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-600 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span>Livraison de l'Étoile assurée en Safezone uniquement</span>
+            </div>
+          </div>
+
+          <!-- Lien discret de signalement -->
+          <div class="mt-5 pt-3 border-t border-slate-100 text-center">
+            <button type="button" onclick="openReportModal()" class="text-xs font-medium text-slate-400 hover:text-red-600 transition inline-flex items-center gap-1.5 py-1">
+              <span>🚩 Signaler cette cagnotte pour Skill Issue</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Petit encart "Prochain palier" -->
+        <div id="nextMilestoneCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold text-sm flex-shrink-0">
+            🎯
+          </div>
+          <div class="text-xs leading-relaxed">
+            <p class="font-bold text-slate-800" id="nextMilestoneTitle">Prochain palier à 50 €</p>
+            <p class="text-slate-500 mt-0.5" id="nextMilestoneDesc">Plus que 7,50 € pour acheter un tapis de souris et un paquet de mouchoirs.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       PIED DE PAGE
+       ======================================================================== -->
+  <footer class="mt-14 bg-white border-t border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+      <div>
+        <div class="flex items-center justify-center sm:justify-start gap-2">
+          <span class="w-2.5 h-2.5 rounded-sm bg-emerald-600"></span>
+          <span class="font-extrabold text-slate-900">Cagnotte<span class="text-emerald-600">Craft</span></span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1.5 max-w-xl">
+          <strong>CagnotteCraft</strong> — Site 100% parodique créé pour chambrer Txrdos. Aucun paiement réel n'est effectué et aucune donnée bancaire n'est collectée.
+        </p>
+      </div>
+      <div class="flex items-center gap-4 text-xs font-medium text-slate-500">
+        <button type="button" onclick="openInfoModal('how')" class="hover:text-emerald-700 transition">Règlement (fictif)</button>
+        <button type="button" onclick="openReportModal()" class="hover:text-red-600 transition">Signaler Txrdos</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       MODALE 1 : FAIRE UN DON (100% INTERACTIVE & FICTIVE)
+       ======================================================================== -->
+  <div id="donateModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="donateModalTitle">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <!-- En-tête modale -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <h3 id="donateModalTitle" class="text-lg font-extrabold text-slate-900">Soutenir Txrdos en urgence</h3>
+          <p class="text-xs text-slate-500">Choisis le niveau de compassion (ou de moquerie)</p>
+        </div>
+        <button type="button" onclick="closeModal('donateModal')" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition" aria-label="Fermer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Formulaire scrollable -->
+      <form id="donateForm" class="p-6 overflow-y-auto space-y-5">
+        <!-- Choix rapide de montants -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+            Montant de ta participation fictive
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="presetAmountsGrid">
+            <button type="button" data-amount="1" class="preset-btn text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition">
+              <div class="font-extrabold text-slate-900 text-sm">1 €</div>
+              <div class="text-xs text-slate-500 mt-0.5">Un mouchoir pour le spawn</div>
+            </button>
+
+            <button type="button" data-amount="5" class="preset-btn text-left p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50/60 transition">
+              <div class="font-extrabold text-emerald-800 text-sm">5 €</div>
+              <div class="text-xs text-emerald-700/90 mt-0.5">Une popo de soin (qu'il va rater)</div>
+            </button>
+
+            <button type="button" data-amount="15" class="preset-btn text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition">
+              <div class="font-extrabold text-slate-900 text-sm">15 €</div>
+              <div class="text-xs text-slate-500 mt-0.5">1h de cours de PvP</div>
+            </button>
+
+            <button type="button" data-amount="50" class="preset-btn text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition">
+              <div class="font-extrabold text-slate-900 text-sm">50 €</div>
+              <div class="text-xs text-slate-500 mt-0.5">Un bout d'Étoile PvP</div>
+            </button>
+
+            <button type="button" data-amount="100" class="preset-btn sm:col-span-2 text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition flex items-center justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-slate-900 text-sm">100 €</div>
+                <div class="text-xs text-slate-500 mt-0.5">Un clavier anti-rage renforcé en obsidienne</div>
+              </div>
+              <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-full">Mécène</span>
+            </button>
+          </div>
+
+          <!-- Montant libre -->
+          <div class="mt-3">
+            <label for="customAmountInput" class="block text-xs font-semibold text-slate-600 mb-1">
+              Ou saisis un montant libre (€)
+            </label>
+            <div class="relative">
+              <input id="customAmountInput" type="number" step="0.50" min="0.50" max="10000" value="5" required
+                class="w-full pl-4 pr-10 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none font-bold text-slate-900 text-sm transition" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-sm">€</span>
+            </div>
+            <p id="amountErrorMsg" class="hidden text-xs text-red-600 font-medium mt-1">Merci d'indiquer un montant compris entre 0,50 € et 10 000 €.</p>
+          </div>
+        </div>
+
+        <!-- Champ Pseudo Minecraft -->
+        <div>
+          <label for="donorPseudoInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            Ton pseudo Minecraft <span class="font-normal normal-case text-slate-400">(optionnel)</span>
+          </label>
+          <input id="donorPseudoInput" type="text" maxlength="24" placeholder="Ex : PvPGod_92 (sinon Joueur compatissant)"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none text-sm text-slate-900 transition" />
+        </div>
+
+        <!-- Champ Message de soutien -->
+        <div>
+          <label for="donorMessageInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            Petit mot de soutien (ou tacle glissé)
+          </label>
+          <textarea id="donorMessageInput" rows="3" maxlength="220" placeholder="Courage Txrdos, un jour tu réussiras une enderpearl..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none text-sm text-slate-900 resize-none transition"></textarea>
+        </div>
+
+        <!-- Mention rassurante -->
+        <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+          <span class="text-base">🍌</span>
+          <span class="font-semibold">Paiement en Monnaie de Singe — 0 € réellement débité</span>
+        </div>
+
+        <!-- Validation -->
+        <button type="submit" class="w-full py-3.5 px-5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base rounded-xl shadow-sm transition">
+          Valider le faux don (<span id="submitBtnAmount">5,00 €</span>)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODALE 2 : SIGNALER POUR SKILL ISSUE
+       ======================================================================== -->
+  <div id="reportModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 p-6 text-center space-y-4">
+      <div class="w-14 h-14 rounded-2xl bg-red-100 text-red-600 mx-auto flex items-center justify-center text-2xl border border-red-200">
+        🚩
+      </div>
+      <h3 id="reportModalTitle" class="text-lg font-extrabold text-slate-900">Signalement reçu !</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        Nos équipes d'experts viennent d'analyser les replays de Warzone et confirment à l'unanimité : <strong>le niveau PvP de Txrdos est bien critique</strong>. La cagnotte est donc maintenue en priorité absolue.
+      </p>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-500">
+        Ticket d'incident <strong class="text-slate-700">#SKILL-ISSUE-999</strong> classé : <em>« Irrécupérable sans coaching »</em>
+      </div>
+      <button type="button" onclick="closeModal('reportModal')" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition">
+        Compris, force à lui
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODALE 3 : LIENS NAVBAR ("COMMENT ÇA MARCHE" & "AUTRES JOUEURS")
+       ======================================================================== -->
+  <div id="infoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <h3 id="infoModalTitle" class="text-base font-extrabold text-slate-900">Informations</h3>
+        <button type="button" onclick="closeModal('infoModal')" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition" aria-label="Fermer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="infoModalBody" class="p-6 space-y-4 text-sm text-slate-600"></div>
+      <div class="px-6 py-3.5 border-t border-slate-100 bg-slate-50/60 flex justify-end">
+        <button type="button" onclick="closeModal('infoModal')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       TOAST DE CONFIRMATION DISCRET (REMPLACE TOUT ALERT)
+       ======================================================================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm font-medium opacity-0 translate-y-3 pointer-events-none transition-all duration-300" role="status" aria-live="polite">
+    <span id="toastIcon" class="text-base flex-shrink-0">✅</span>
+    <span id="toastText">Action effectuée</span>
+  </div>
+
+  <!-- ========================================================================
+       LOGIQUE JAVASCRIPT : ÉTAT, PALIERS, DONS, LIKES, PARTAGE & CONFETTIS
+       ======================================================================== -->
+  <script>
+    // ------------------------------------------------------------------------
+    // 1. DONNÉES INITIALES DE LA CAGNOTTE
+    // ------------------------------------------------------------------------
+    const GOAL_AMOUNT = 500;
+
+    const MILESTONES = [
+      {
+        id: 1,
+        amount: 50,
+        title: "Palier 1 — Kits de survie émotionnelle",
+        desc: "Achat d'un tapis de souris propre et d'un paquet de mouchoirs pour éponger les larmes au Spawn.",
+        icon: "🧻"
+      },
+      {
+        id: 2,
+        amount: 150,
+        title: "Palier 2 — Remise à niveau urgente",
+        desc: "Stage intensif de W-Tap, de strafe et de visée d'enderpearl (10h de coaching intensif).",
+        icon: "🎯"
+      },
+      {
+        id: 3,
+        amount: 350,
+        title: "Palier 3 — Rachat officiel de l'Étoile PvP",
+        desc: "Acquisition d'une Étoile PvP toute neuve au marché noir du Spawn avec certificat d'authenticité.",
+        icon: "⭐"
+      },
+      {
+        id: 4,
+        amount: 500,
+        title: "Palier 4 — Protection rapprochée 24h/24",
+        desc: "Embauche de 2 gardes du corps full P4 pour escorter Txrdos dès qu'il ose quitter la Safezone.",
+        icon: "🛡️"
+      }
+    ];
+
+    // Total de départ exact : 1 + 20 + 5 + 2 + 10 + 4.50 = 42,50 €
+    let donations = [
+      {
+        id: 101,
+        pseudo: "xX_DarkPvP_Xx",
+        amount: 1.00,
+        message: "Je donne 1€ juste pour pouvoir écrire EZ",
+        time: "Il y a 12 min",
+        timestamp: 6,
+        likes: 29,
+        liked: false,
+        colors: ["#1e293b", "#dc2626", "#f8fafc"]
+      },
+      {
+        id: 102,
+        pseudo: "MamanDeTxrdos",
+        amount: 20.00,
+        message: "Mon fils m'a dit que c'était pour ses études",
+        time: "Il y a 28 min",
+        timestamp: 5,
+        likes: 47,
+        liked: false,
+        colors: ["#92400e", "#f472b6", "#fde68a"]
+      },
+      {
+        id: 103,
+        pseudo: "LeMarchandDuSpawn",
+        amount: 5.00,
+        message: "Reviens quand tu veux, t'es mon meilleur client",
+        time: "Il y a 43 min",
+        timestamp: 4,
+        likes: 18,
+        liked: false,
+        colors: ["#065f46", "#10b981", "#d1fae5"]
+      },
+      {
+        id: 104,
+        pseudo: "UnEnnemiCompatissant",
+        amount: 2.00,
+        message: "J'ai eu de la peine pendant le 1v1",
+        time: "Il y a 1 h",
+        timestamp: 3,
+        likes: 34,
+        liked: false,
+        colors: ["#4338ca", "#818cf8", "#e0e7ff"]
+      },
+      {
+        id: 105,
+        pseudo: "ChefDeFaction",
+        amount: 10.00,
+        message: "Pitié reste dans la base à farmer les carottes",
+        time: "Il y a 1 h",
+        timestamp: 2,
+        likes: 52,
+        liked: false,
+        colors: ["#b45309", "#f59e0b", "#fef3c7"]
+      },
+      {
+        id: 106,
+        pseudo: "Anonyme",
+        amount: 4.50,
+        message: "Pour une nouvelle touche Z",
+        time: "Il y a 2 h",
+        timestamp: 1,
+        likes: 15,
+        liked: false,
+        colors: ["#475569", "#94a3b8", "#e2e8f0"]
+      }
+    ];
+
+    let currentSort = "recent";
+    let nextDonationId = 200;
+    let nextTimestamp = 7;
+
+    // ------------------------------------------------------------------------
+    // 2. OUTILS DE FORMATAGE & AVATARS PIXEL-ART MINECRAFT (SVG INLINE)
+    // ------------------------------------------------------------------------
+    function formatEuro(val) {
+      return val.toLocaleString("fr-FR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + " €";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Génère une palette déterministe à partir d'un pseudo
+    function paletteFromPseudo(pseudo) {
+      const palettes = [
+        ["#0f766e", "#14b8a6", "#ccfbf1"],
+        ["#1d4ed8", "#3b82f6", "#dbeafe"],
+        ["#7e22ce", "#a855f7", "#f3e8ff"],
+        ["#b91c1c", "#ef4444", "#fee2e2"],
+        ["#b45309", "#f59e0b", "#fef3c7"],
+        ["#334155", "#64748b", "#f1f5f9"]
+      ];
+      let hash = 0;
+      for (let i = 0; i < pseudo.length; i++) {
+        hash = (hash * 31 + pseudo.charCodeAt(i)) % 997;
+      }
+      return palettes[hash % palettes.length];
+    }
+
+    // Génère une petite tête Minecraft 8x8 propre en SVG inline (0 image externe)
+    function createMinecraftAvatarSvg(colors, sizeClass = "w-10 h-10") {
+      const [hair, skin, accent] = colors;
+      return `
+        <svg class="${sizeClass} rounded-xl border border-slate-200 flex-shrink-0 shadow-xs" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+          <rect width="8" height="8" fill="${accent}"/>
+          <!-- Cheveux / casque -->
+          <rect x="0" y="0" width="8" height="2" fill="${hair}"/>
+          <rect x="0" y="2" width="1" height="2" fill="${hair}"/>
+          <rect x="7" y="2" width="1" height="2" fill="${hair}"/>
+          <!-- Visage -->
+          <rect x="1" y="2" width="6" height="6" fill="${skin}" opacity="0.28"/>
+          <!-- Yeux -->
+          <rect x="1" y="4" width="1" height="1" fill="#ffffff"/>
+          <rect x="2" y="4" width="1" height="1" fill="#0f172a"/>
+          <rect x="5" y="4" width="1" height="1" fill="#0f172a"/>
+          <rect x="6" y="4" width="1" height="1" fill="#ffffff"/>
+          <!-- Bouche -->
+          <rect x="3" y="6" width="2" height="1" fill="${hair}" opacity="0.85"/>
+        </svg>
+      `;
+    }
+
+    // ------------------------------------------------------------------------
+    // 3. CALCULS & RENDU DYNAMIQUE (TOTAL, PALIERS, MESSAGES)
+    // ------------------------------------------------------------------------
+    function getTotalAmount() {
+      return donations.reduce((sum, d) => sum + d.amount, 0);
+    }
+
+    function renderSummaryAndMilestones() {
+      const total = getTotalAmount();
+      const rawPct = (total / GOAL_AMOUNT) * 100;
+      const barPct = Math.min(100, rawPct);
+
+      document.getElementById("totalAmountDisplay").textContent = formatEuro(total);
+      document.getElementById("percentDisplay").textContent =
+        rawPct.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %";
+      document.getElementById("mainProgressBar").style.width = barPct.toFixed(1) + "%";
+      document.getElementById("donorCountDisplay").textContent =
+        donations.length + (donations.length > 1 ? " donateurs" : " donateur");
+      document.getElementById("messagesCountLabel").textContent = donations.length;
+
+      // Rendu des 4 paliers
+      let unlockedCount = 0;
+      const container = document.getElementById("milestonesContainer");
+      container.innerHTML = MILESTONES.map((m) => {
+        const unlocked = total >= m.amount;
+        if (unlocked) unlockedCount++;
+        const mPct = Math.min(100, (total / m.amount) * 100);
+        const remaining = Math.max(0, m.amount - total);
+
+        return `
+          <div class="rounded-xl border p-4 transition-all ${
+            unlocked
+              ? "bg-emerald-50/60 border-emerald-300 shadow-xs"
+              : "bg-slate-50/70 border-slate-200"
+          }">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center text-lg flex-shrink-0 ${
+                  unlocked ? "bg-emerald-600 text-white shadow-xs" : "bg-white border border-slate-200"
+                }">
+                  ${unlocked ? "✓" : m.icon}
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold ${unlocked ? "text-emerald-950" : "text-slate-900"}">
+                    ${escapeHtml(m.title)}
+                  </h3>
+                  <p class="text-xs sm:text-sm ${unlocked ? "text-emerald-900/80" : "text-slate-600"} mt-0.5 leading-relaxed">
+                    ${escapeHtml(m.desc)}
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 ml-12 sm:ml-0">
+                <span class="text-xs font-extrabold px-2.5 py-1 rounded-full ${
+                  unlocked
+                    ? "bg-emerald-600 text-white"
+                    : "bg-white border border-slate-200 text-slate-700"
+                }">
+                  ${unlocked ? "DÉBLOQUÉ !" : formatEuro(m.amount)}
+                </span>
+              </div>
+            </div>
+
+            <!-- Mini barre d'avancement du palier -->
+            <div class="mt-3 pl-0 sm:pl-12">
+              <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-700 ${
+                  unlocked ? "bg-emerald-600" : "bg-emerald-500/80"
+                }" style="width: ${mPct.toFixed(1)}%"></div>
+              </div>
+              <div class="mt-1 flex items-center justify-between text-[11px] font-medium ${
+                unlocked ? "text-emerald-700" : "text-slate-500"
+              }">
+                <span>${unlocked ? "Objectif atteint grâce à la communauté !" : "Encore " + formatEuro(remaining) + " avant déblocage"}</span>
+                <span>${Math.round(mPct)} %</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const badge = document.getElementById("milestonesUnlockedBadge");
+      badge.textContent = `${unlockedCount} / ${MILESTONES.length} paliers débloqués`;
+      badge.className = unlockedCount > 0
+        ? "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"
+        : "px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200";
+
+      // Mise à jour de la carte "Prochain palier" dans la colonne sticky
+      const nextM = MILESTONES.find((m) => total < m.amount);
+      const nextTitle = document.getElementById("nextMilestoneTitle");
+      const nextDesc = document.getElementById("nextMilestoneDesc");
+      if (nextM) {
+        nextTitle.textContent = `Prochain palier à ${nextM.amount} €`;
+        nextDesc.textContent = `Plus que ${formatEuro(nextM.amount - total)} pour : ${nextM.desc.toLowerCase()}`;
+      } else {
+        nextTitle.textContent = "Tous les paliers sont débloqués ! 🎉";
+        nextDesc.textContent = "Txrdos n'a plus aucune excuse pour mourir en 11 secondes.";
+      }
+    }
+
+    function renderDonations(newlyAddedId = null) {
+      const sorted = [...donations];
+      if (currentSort === "recent") {
+        sorted.sort((a, b) => b.timestamp - a.timestamp);
+      } else if (currentSort === "top") {
+        sorted.sort((a, b) => b.amount - a.amount || b.timestamp - a.timestamp);
+      } else if (currentSort === "likes") {
+        sorted.sort((a, b) => b.likes - a.likes || b.timestamp - a.timestamp);
+      }
+
+      const listEl = document.getElementById("donationsList");
+      listEl.innerHTML = sorted.map((d) => {
+        const isNew = d.id === newlyAddedId;
+        return `
+          <article class="rounded-xl border ${
+            isNew ? "border-emerald-300 bg-emerald-50/40 animate-new-donor" : "border-slate-200/90 bg-slate-50/40"
+          } p-4 transition hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              ${createMinecraftAvatarSvg(d.colors)}
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-bold text-slate-900 text-sm truncate">${escapeHtml(d.pseudo)}</span>
+                    <span class="text-xs text-slate-400">• ${escapeHtml(d.time)}</span>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    ${formatEuro(d.amount)}
+                  </span>
+                </div>
+
+                <p class="mt-2 text-sm text-slate-700 leading-relaxed break-words">
+                  « ${escapeHtml(d.message)} »
+                </p>
+
+                <div class="mt-3 flex items-center justify-between">
+                  <button type="button" onclick="toggleLike(${d.id})"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+                      d.liked
+                        ? "bg-rose-50 border-rose-200 text-rose-600"
+                        : "bg-white border-slate-200 text-slate-500 hover:border-rose-200 hover:text-rose-600"
+                    }">
+                    <span>${d.liked ? "❤️" : "🤍"}</span>
+                    <span>Compassion</span>
+                    <span class="font-bold">${d.likes}</span>
+                  </button>
+                  ${isNew ? '<span class="text-[11px] font-bold text-emerald-700">Nouveau don ✨</span>' : ""}
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function setSortMode(mode) {
+      currentSort = mode;
+      document.querySelectorAll(".sort-btn").forEach((btn) => {
+        const active = btn.dataset.sort === mode;
+        btn.className = active
+          ? "sort-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition"
+          : "sort-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition";
+      });
+      renderDonations();
+    }
+
+    function toggleLike(id) {
+      const target = donations.find((d) => d.id === id);
+      if (!target) return;
+      target.liked = !target.liked;
+      target.likes += target.liked ? 1 : -1;
+      renderDonations();
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. GESTION DES MODALES & DU FORMULAIRE DE DON
+    // ------------------------------------------------------------------------
+    const customAmountInput = document.getElementById("customAmountInput");
+    const submitBtnAmount = document.getElementById("submitBtnAmount");
+    const amountErrorMsg = document.getElementById("amountErrorMsg");
+
+    function updateSubmitAmountLabel() {
+      const val = parseFloat(customAmountInput.value);
+      if (!isNaN(val) && val > 0) {
+        submitBtnAmount.textContent = formatEuro(val);
+        amountErrorMsg.classList.add("hidden");
+      } else {
+        submitBtnAmount.textContent = "0,00 €";
+      }
+    }
+
+    function highlightPresetButton(amount) {
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        const isMatch = parseFloat(btn.dataset.amount) === amount;
+        if (isMatch) {
+          btn.classList.remove("border", "border-slate-200");
+          btn.classList.add("border-2", "border-emerald-600", "bg-emerald-50/60");
+        } else {
+          btn.classList.remove("border-2", "border-emerald-600", "bg-emerald-50/60");
+          btn.classList.add("border", "border-slate-200");
+        }
+      });
+    }
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const amt = parseFloat(btn.dataset.amount);
+        customAmountInput.value = amt;
+        highlightPresetButton(amt);
+        updateSubmitAmountLabel();
+      });
+    });
+
+    customAmountInput.addEventListener("input", () => {
+      const amt = parseFloat(customAmountInput.value);
+      highlightPresetButton(amt);
+      updateSubmitAmountLabel();
+    });
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+      document.body.style.overflow = "";
+    }
+
+    function openDonateModal() {
+      updateSubmitAmountLabel();
+      openModal("donateModal");
+    }
+
+    function openReportModal() {
+      openModal("reportModal");
+    }
+
+    function openInfoModal(type) {
+      const titleEl = document.getElementById("infoModalTitle");
+      const bodyEl = document.getElementById("infoModalBody");
+
+      if (type === "how") {
+        titleEl.textContent = "Comment fonctionne CagnotteCraft ?";
+        bodyEl.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="font-black text-emerald-600">1.</span>
+              <div>
+                <p class="font-bold text-slate-900">Un joueur perd son honneur en Warzone</p>
+                <p class="text-xs text-slate-600 mt-0.5">Ses coéquipiers constatent l'étendue des dégâts et ouvrent une cellule de crise psychologique.</p>
+              </div>
+            </div>
+            <div class="flex gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="font-black text-emerald-600">2.</span>
+              <div>
+                <p class="font-bold text-slate-900">La communauté participe en monnaie de singe</p>
+                <p class="text-xs text-slate-600 mt-0.5">Aucun vrai argent ne circule : tu donnes un montant fictif pour faire monter la barre et laisser un petit mot taquin.</p>
+              </div>
+            </div>
+            <div class="flex gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="font-black text-emerald-600">3.</span>
+              <div>
+                <p class="font-bold text-slate-900">Capture d'écran obligatoire sur Discord</p>
+                <p class="text-xs text-slate-600 mt-0.5">Le lien ou la capture est envoyé directement dans le vocal de faction pour rappeler à Txrdos son glorieux 11,4 secondes.</p>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        titleEl.textContent = "Autres joueurs en détresse sur le serveur";
+        bodyEl.innerHTML = `
+          <p class="text-xs text-slate-500">D'autres causes urgentes actuellement examinées par nos équipes :</p>
+          <div class="space-y-3">
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+              <div class="flex justify-between items-center gap-2">
+                <strong class="text-slate-900 text-sm">Stage de Waterdrop pour DarkKevin</strong>
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">12 € / 200 €</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">Mort 9 fois cette semaine en oubliant son seau d'eau dans l'enderchest.</p>
+            </div>
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+              <div class="flex justify-between items-center gap-2">
+                <strong class="text-slate-900 text-sm">Achat d'un GPS pour trouver la sortie du Nether</strong>
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">88 € / 100 €</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">Un membre de la faction tourne en rond depuis jeudi dernier en criant « je vois le portail ».</p>
+            </div>
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+              <div class="flex justify-between items-center gap-2">
+                <strong class="text-slate-900 text-sm">Reconstruction d'un canon à TNT explosé à l'envers</strong>
+                <span class="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">Urgent</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">Le pillage a duré 3 secondes et a détruit notre propre avant-poste.</p>
+            </div>
+          </div>
+        `;
+      }
+      openModal("infoModal");
+    }
+
+    // Fermer une modale au clic sur le fond ou via Échap
+    ["donateModal", "reportModal", "infoModal"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", (e) => {
+        if (e.target.id === id) closeModal(id);
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeModal("donateModal");
+        closeModal("reportModal");
+        closeModal("infoModal");
+      }
+    });
+
+    // Soumission d'un faux don
+    document.getElementById("donateForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const amount = parseFloat(customAmountInput.value);
+      if (isNaN(amount) || amount < 0.5 || amount > 10000) {
+        amountErrorMsg.classList.remove("hidden");
+        return;
+      }
+
+      const pseudoRaw = document.getElementById("donorPseudoInput").value.trim();
+      const messageRaw = document.getElementById("donorMessageInput").value.trim();
+
+      const pseudo = pseudoRaw || "Joueur compatissant";
+      const defaultMessages = [
+        "Force à toi Txrdos, la prochaine fois touche au moins un coup !",
+        "Un petit geste pour t'aider à survivre plus de 12 secondes.",
+        "Tiens, achète-toi des cours d'enderpearl avec ça.",
+        "On croit en toi (mais reste quand même au Spawn)."
+      ];
+      const message = messageRaw || defaultMessages[Math.floor(Math.random() * defaultMessages.length)];
+
+      const oldTotal = getTotalAmount();
+      const oldUnlocked = MILESTONES.filter((m) => oldTotal >= m.amount).length;
+
+      const newId = nextDonationId++;
+      donations.unshift({
+        id: newId,
+        pseudo: pseudo,
+        amount: Math.round(amount * 100) / 100,
+        message: message,
+        time: "À l'instant",
+        timestamp: nextTimestamp++,
+        likes: 1,
+        liked: false,
+        colors: paletteFromPseudo(pseudo)
+      });
+
+      const newTotal = getTotalAmount();
+      const newUnlocked = MILESTONES.filter((m) => newTotal >= m.amount).length;
+
+      // Réinitialisation douce du formulaire
+      document.getElementById("donorMessageInput").value = "";
+      closeModal("donateModal");
+
+      // Passage sur le tri "Récents" pour voir immédiatement son don
+      setSortMode("recent");
+      renderSummaryAndMilestones();
+      renderDonations(newId);
+
+      // Pluie de confettis & d'étoiles !
+      launchConfettiBurst();
+
+      if (newUnlocked > oldUnlocked) {
+        showToast("🎉", `Merci ${pseudo} ! Nouveau palier de sauvetage débloqué !`);
+      } else {
+        showToast("⭐", `Merci ${pseudo} pour ton faux don de ${formatEuro(amount)} !`);
+      }
+    });
+
+    // ------------------------------------------------------------------------
+    // 5. PARTAGER LA HONTE (COPIE COMPATIBLE IFRAME VIA EXEC_COMMAND)
+    // ------------------------------------------------------------------------
+    function shareShame() {
+      const total = formatEuro(getTotalAmount());
+      const shareText = `🚨 URGENCE WARZONE : Txrdos a perdu son Étoile PvP en 11,4 secondes ! Déjà ${total} récoltés (en monnaie de singe) sur CagnotteCraft pour lui payer un stage de W-Tap. Participe à la honte !`;
+
+      const tempArea = document.createElement("textarea");
+      tempArea.value = shareText;
+      tempArea.setAttribute("readonly", "");
+      tempArea.style.position = "fixed";
+      tempArea.style.opacity = "0";
+      document.body.appendChild(tempArea);
+      tempArea.select();
+
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (err) {
+        copied = false;
+      }
+      document.body.removeChild(tempArea);
+
+      if (copied) {
+        showToast("📢", "Texte de la honte copié ! Plus qu'à le coller sur Discord.");
+      } else {
+        showToast("📢", "Partage prêt : dis à tout le Discord que Txrdos est à 0 ★ !");
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 6. TOAST NOTIFICATION
+    // ------------------------------------------------------------------------
+    let toastTimer = null;
+    function showToast(icon, text) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastIcon").textContent = icon;
+      document.getElementById("toastText").textContent = text;
+      toast.classList.remove("opacity-0", "translate-y-3", "pointer-events-none");
+      toast.classList.add("opacity-100", "translate-y-0");
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-3", "pointer-events-none");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 3600);
+    }
+
+    // ------------------------------------------------------------------------
+    // 7. ANIMATION CONFETTIS & ÉTOILES SUR CANVAS RESPONSIVE
+    // ------------------------------------------------------------------------
+    const canvas = document.getElementById("confettiCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function drawStar(context, cx, cy, spikes, outerRadius, innerRadius) {
+      let rot = (Math.PI / 2) * 3;
+      let x = cx;
+      let y = cy;
+      const step = Math.PI / spikes;
+      context.beginPath();
+      context.moveTo(cx, cy - outerRadius);
+      for (let i = 0; i < spikes; i++) {
+        x = cx + Math.cos(rot) * outerRadius;
+        y = cy + Math.sin(rot) * outerRadius;
+        context.lineTo(x, y);
+        rot += step;
+        x = cx + Math.cos(rot) * innerRadius;
+        y = cy + Math.sin(rot) * innerRadius;
+        context.lineTo(x, y);
+        rot += step;
+      }
+      context.lineTo(cx, cy - outerRadius);
+      context.closePath();
+      context.fill();
+    }
+
+    function launchConfettiBurst() {
+      resizeConfettiCanvas();
+      const colors = ["#059669", "#10b981", "#f59e0b", "#fbbf24", "#ef4444", "#3b82f6"];
+      const count = 95;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: -15 - Math.random() * 140,
+          vx: (Math.random() - 0.5) * 4.5,
+          vy: 2.8 + Math.random() * 4.5,
+          size: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.2,
+          isStar: Math.random() < 0.35,
+          opacity: 1
+        });
+      }
+      if (!confettiAnimId) {
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.05;
+        p.rot += p.vRot;
+        if (p.y > canvas.height * 0.78) {
+          p.opacity -= 0.025;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.opacity);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+
+        if (p.isStar) {
+          drawStar(ctx, 0, 0, 5, p.size * 0.9, p.size * 0.42);
+        } else {
+          ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+        }
+        ctx.restore();
+
+        if (p.y > canvas.height + 30 || p.opacity <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+
+      if (particles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confettiAnimId = null;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 8. COMPTEUR VIVANT DE SPECTATEURS QUI RIGOLENT
+    // ------------------------------------------------------------------------
+    let currentLaughing = 38;
+    setInterval(() => {
+      const delta = Math.floor(Math.random() * 3) - 1; // -1, 0 ou +1
+      currentLaughing = Math.max(33, Math.min(46, currentLaughing + delta));
+      const el = document.getElementById("laughingCount");
+      if (el) el.textContent = currentLaughing;
+    }, 4500);
+
+    // ------------------------------------------------------------------------
+    // 9. INITIALISATION AU CHARGEMENT
+    // ------------------------------------------------------------------------
+    window.addEventListener("resize", resizeConfettiCanvas);
+    window.onload = function () {
+      resizeConfettiCanvas();
+      document.getElementById("organizerMiniAvatar").innerHTML =
+        createMinecraftAvatarSvg(["#b45309", "#f59e0b", "#fef3c7"], "w-6 h-6");
+      renderSummaryAndMilestones();
+      renderDonations();
+    };
+  </script>
+</body>
+</html>
